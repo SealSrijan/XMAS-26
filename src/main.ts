@@ -116,13 +116,13 @@ const DARK_SURFACES: Record<PaletteKey, { heroBg: string; heroFg: string; cardBg
 };
 
 const initialThemeMode = (() => {
-  const saved = sGet<ThemeMode>("srijan.themeMode", "system");
-  return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+  const saved = sGet<ThemeMode>("srijan.themeMode", "light");
+  return saved === "light" || saved === "dark" || saved === "system" ? saved : "light";
 })();
 
 const initialPaletteKey = (() => {
-  const saved = sGet<PaletteKey>("srijan.palette", "raster");
-  return saved in PALETTES ? saved : "raster";
+  const saved = sGet<PaletteKey>("srijan.palette", "nordic");
+  return saved in PALETTES ? saved : "nordic";
 })();
 
 const state = {
@@ -233,13 +233,32 @@ function buildShareUrl(): string {
     to: state.card.toName,
     from: state.card.fromName,
     msg: msg && msg !== DEFAULT_CARD_MSG ? msg : undefined,
-    pal: state.palette !== "raster" ? state.palette : undefined,
+    pal: state.palette !== "nordic" ? state.palette : undefined,
     light: state.tree.lightMode !== "twinkle" ? state.tree.lightMode : undefined,
     top: state.tree.topper !== "star" ? state.tree.topper : undefined,
     treeTheme: state.tree.theme !== "pine" ? state.tree.theme : undefined,
     orn: isDefaultOrnaments(state.tree.ornaments) ? undefined : encodeTreeOrnaments(state.tree.ornaments),
   });
   return `${window.location.origin}${window.location.pathname}${qs ? "?" + qs : ""}`;
+}
+
+const THEME_ICONS: Record<ThemeMode, string> = {
+  light: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+  dark: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>`,
+  system: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>`,
+};
+
+function syncThemeButtons(): void {
+  const label = `Theme: ${state.themeMode[0].toUpperCase() + state.themeMode.slice(1)}`;
+  const icon = THEME_ICONS[state.themeMode];
+  ["theme-toggle-desktop", "theme-toggle-mobile"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerHTML = icon;
+      el.setAttribute("aria-label", label);
+      el.setAttribute("title", label);
+    }
+  });
 }
 
 function applyThemeVars(): void {
@@ -266,9 +285,7 @@ function applyThemeVars(): void {
   root.setProperty("--fg-card", sc.cardFg);
   root.setProperty("--rule-card", sc.cardRule);
   root.setProperty("--surf-ink", sc.inkBg);
-  document.querySelectorAll("[data-thememode]").forEach((b) => {
-    b.setAttribute("aria-pressed", (b as HTMLElement).dataset.thememode === state.themeMode ? "true" : "false");
-  });
+  syncThemeButtons();
 }
 
 function applyPalette(key: PaletteKey): void {
@@ -338,9 +355,8 @@ const snowCtrl = initSnowCanvas(document.getElementById("snow-canvas") as HTMLCa
   motion,
 });
 
-// Subtle festive pixel trail on desktop
+// Subtle festive pixel trail on desktop & touch devices
 function initTrail(): void {
-  if (!window.matchMedia || !window.matchMedia("(pointer: fine)").matches) return;
   const canvas = document.getElementById("trail-canvas") as HTMLCanvasElement;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -384,26 +400,33 @@ function initTrail(): void {
     }
   };
 
+  const spawnTrail = (clientX: number, clientY: number) => {
+    if (!state.motionOn || document.documentElement.classList.contains("menu-open")) return;
+    const el = document.elementFromPoint(clientX, clientY);
+    const surf = el?.closest?.("[data-surface]")?.getAttribute("data-surface") || "sodium";
+    if (surf === "ink") return;
+    const gx = Math.floor(clientX / 16);
+    const gy = Math.floor(clientY / 16);
+    const key = `${gx},${gy}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    const p = getPal();
+    const colors = [p.coral, p.green, p.gold, p.blue, p.pink];
+    cells.push({ gx, gy, born: performance.now(), color: colors[colorIdx++ % colors.length] });
+    if (cells.length > 10) cells.shift();
+    if (!running) {
+      running = true;
+      motion.add(tick);
+    }
+  };
+
+  window.addEventListener("pointermove", (e) => spawnTrail(e.clientX, e.clientY), { passive: true });
+  window.addEventListener("pointerdown", (e) => spawnTrail(e.clientX, e.clientY), { passive: true });
   window.addEventListener(
-    "pointermove",
+    "touchmove",
     (e) => {
-      if (!state.motionOn || document.documentElement.classList.contains("menu-open")) return;
-      const el = document.elementFromPoint(e.clientX, e.clientY);
-      const surf = el?.closest?.("[data-surface]")?.getAttribute("data-surface") || "sodium";
-      if (surf === "ink") return;
-      const gx = Math.floor(e.clientX / 16);
-      const gy = Math.floor(e.clientY / 16);
-      const key = `${gx},${gy}`;
-      if (key === lastKey) return;
-      lastKey = key;
-      const p = getPal();
-      const colors = [p.coral, p.green, p.gold, p.blue, p.pink];
-      cells.push({ gx, gy, born: performance.now(), color: colors[colorIdx++ % colors.length] });
-      if (cells.length > 10) cells.shift();
-      if (!running) {
-        running = true;
-        motion.add(tick);
-      }
+      const t = e.touches[0];
+      if (t) spawnTrail(t.clientX, t.clientY);
     },
     { passive: true }
   );
@@ -527,6 +550,14 @@ function initChrome(): void {
 
   const menuCardBtn = document.getElementById("menu-card-btn") as HTMLAnchorElement | null;
   if (menuCardBtn) menuCardBtn.setAttribute("href", "#card-section");
+
+  const cycleThemeMode = () => {
+    const order: ThemeMode[] = ["light", "dark", "system"];
+    const next = order[(order.indexOf(state.themeMode) + 1) % order.length];
+    applyThemeMode(next);
+  };
+  document.getElementById("theme-toggle-desktop")?.addEventListener("click", cycleThemeMode);
+  document.getElementById("theme-toggle-mobile")?.addEventListener("click", cycleThemeMode);
 
   document.getElementById("motion-toggle-desktop")!.addEventListener("click", () => setMotionState(!state.motionOn));
   document.getElementById("motion-toggle-mobile")!.addEventListener("click", () => setMotionState(!state.motionOn));
@@ -719,14 +750,6 @@ function renderApp(): void {
                 )
                 .join("")}
             </div>
-            <div class="seg-group" id="theme-mode-switcher" role="group" aria-label="Appearance">
-              ${(["light", "dark", "system"] as ThemeMode[])
-                .map(
-                  (m) =>
-                    `<button type="button" class="chip-toggle t-micro" data-thememode="${m}" aria-pressed="${state.themeMode === m ? "true" : "false"}">${m[0].toUpperCase() + m.slice(1)}</button>`
-                )
-                .join("")}
-            </div>
             <button type="button" class="chip-toggle t-micro" id="lights-toggle-btn" aria-pressed="${state.lightsOn ? "true" : "false"}">Lights: ${state.lightsOn ? "on" : "off"}</button>
             <button type="button" class="chip-toggle t-micro" id="snow-toggle-btn" aria-pressed="${state.snowOn ? "true" : "false"}">Snow: ${state.snowOn ? "on" : "off"}</button>
           </div>
@@ -815,14 +838,6 @@ function renderApp(): void {
     main.querySelectorAll("[data-pal]").forEach((b) => {
       b.setAttribute("aria-pressed", (b as HTMLElement).dataset.pal === key ? "true" : "false");
     });
-  });
-
-  // Appearance switcher (Light / Dark / System)
-  main.querySelector("#theme-mode-switcher")?.addEventListener("click", (e) => {
-    const btn = (e.target as Element).closest?.("[data-thememode]") as HTMLElement | null;
-    if (!btn) return;
-    const mode = btn.dataset.thememode as ThemeMode;
-    applyThemeMode(mode);
   });
 
   // Fairy lights toggle

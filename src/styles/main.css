@@ -1,14 +1,14 @@
 :root {
-  --sodium: #F3ACF0;
-  --ink: #0A0A0A;
+  --sodium: #DCEBE4;
+  --ink: #0C1E17;
   --paper: #FFFFFF;
-  --blue: #2370E8;
-  --pink: #D873B3;
-  --green: #1E8E5A;
-  --lavender: #A98BF7;
-  --coral: #E53935;
-  --mint: #22C98A;
-  --gold: #F5B700;
+  --blue: #1D5FB8;
+  --pink: #C93D4B;
+  --green: #1B7A4A;
+  --lavender: #6B86C4;
+  --coral: #D9382E;
+  --mint: #28B87E;
+  --gold: #E8A600;
 
   --surf-hero: var(--sodium);
   --fg-hero: var(--ink);
@@ -311,7 +311,7 @@ button { cursor: pointer; }
 }
 .header-grid { align-items: center; }
 .logo-link {
-  grid-column: 1 / 4;
+  grid-column: 1 / 3;
   display: inline-flex;
   align-items: center;
   padding: 6px 0;
@@ -330,10 +330,29 @@ button { cursor: pointer; }
 }
 .main-nav, .header-actions-desktop { display: none; }
 .menu-btn-wrap {
-  grid-column: -2 / -1;
+  grid-column: 3 / -1;
   justify-self: end;
   display: flex;
   align-items: center;
+  gap: 6px;
+}
+.theme-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg);
+  background-color: transparent;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.theme-icon-btn:hover,
+.theme-icon-btn:focus-visible {
+  background-color: var(--rule-color);
+  color: var(--bg);
 }
 .menu-btn {
   min-width: 44px;
