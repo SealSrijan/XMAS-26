@@ -1,3 +1,4 @@
+import { inject } from "@vercel/analytics";
 import {
   defaultCardState,
   mountCardSection,
@@ -22,6 +23,9 @@ import {
   getNewYearStatus,
 } from "./lib/christmas";
 import { sanitizeHeroName } from "./lib/pixelate";
+
+// Initialize Vercel Web Analytics
+inject();
 
 // Storage helpers
 function sGet<T>(key: string, fallback: T): T {
