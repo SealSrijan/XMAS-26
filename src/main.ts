@@ -75,6 +75,20 @@ function decodeTreeOrnaments(raw: string | undefined): TreeOrnament[] | null {
   return out.length > 0 ? out : null;
 }
 
+type ThemeMode = "light" | "dark" | "system";
+const darkMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+const DARK_SURFACES: Record<PaletteKey, { heroBg: string; heroFg: string; cardBg: string; cardFg: string; inkBg: string }> = {
+  raster: { heroBg: "#1A0F1A", heroFg: "#F7EFF7", cardBg: "#111114", cardFg: "#F3F1F5", inkBg: "#08080A" },
+  nordic: { heroBg: "#0E1C17", heroFg: "#EAF3EF", cardBg: "#0B1210", cardFg: "#E7EFEA", inkBg: "#060A08" },
+  crimson: { heroBg: "#1E1010", heroFg: "#FAF0EE", cardBg: "#140E0E", cardFg: "#F6ECEA", inkBg: "#0A0606" },
+};
+
+const initialThemeMode = (() => {
+  const saved = sGet<ThemeMode>("srijan.themeMode", "system");
+  return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+})();
+
 const initialPaletteKey = (() => {
   const saved = sGet<PaletteKey>("srijan.palette", "raster");
   return saved in PALETTES ? saved : "raster";
@@ -82,6 +96,7 @@ const initialPaletteKey = (() => {
 
 const state = {
   palette: initialPaletteKey as PaletteKey,
+  themeMode: initialThemeMode as ThemeMode,
   motionOn: sGet<boolean | null>("srijan.motion", null) ?? !prefersReduce,
   snowOn: sGet<boolean>("srijan.snow", !prefersReduce),
   lightsOn: sGet<boolean>("srijan.lights", true),
@@ -153,6 +168,32 @@ function hydrateFromShareUrl(): void {
 hydrateFromShareUrl();
 
 const getPal = () => PALETTES[state.palette];
+const isDarkActive = (): boolean =>
+  state.themeMode === "dark" || (state.themeMode === "system" && Boolean(darkMedia?.matches));
+const getSurfaceColors = () => {
+  const p = getPal();
+  if (isDarkActive()) {
+    const d = DARK_SURFACES[state.palette];
+    return {
+      heroBg: d.heroBg,
+      heroFg: d.heroFg,
+      heroRule: p.sodium,
+      cardBg: d.cardBg,
+      cardFg: d.cardFg,
+      cardRule: "rgba(255, 255, 255, 0.28)",
+      inkBg: d.inkBg,
+    };
+  }
+  return {
+    heroBg: p.sodium,
+    heroFg: p.ink,
+    heroRule: p.ink,
+    cardBg: p.paper,
+    cardFg: p.ink,
+    cardRule: p.ink,
+    inkBg: p.ink,
+  };
+};
 const getDisplayName = () => sanitizeHeroName(state.card.toName || "SRIJAN", "SRIJAN");
 
 function buildShareUrl(): string {
@@ -169,11 +210,13 @@ function buildShareUrl(): string {
   return `${window.location.origin}${window.location.pathname}${qs ? "?" + qs : ""}`;
 }
 
-function applyPalette(key: PaletteKey): void {
-  state.palette = key;
-  sSet("srijan.palette", key);
-  const p = PALETTES[key];
-  const root = document.documentElement.style;
+function applyThemeVars(): void {
+  const p = PALETTES[state.palette];
+  const sc = getSurfaceColors();
+  const dark = isDarkActive();
+  const html = document.documentElement;
+  html.setAttribute("data-theme", dark ? "dark" : "light");
+  const root = html.style;
   root.setProperty("--sodium", p.sodium);
   root.setProperty("--ink", p.ink);
   root.setProperty("--paper", p.paper);
@@ -184,6 +227,31 @@ function applyPalette(key: PaletteKey): void {
   root.setProperty("--coral", p.coral);
   root.setProperty("--mint", p.mint);
   root.setProperty("--gold", p.gold);
+  root.setProperty("--surf-hero", sc.heroBg);
+  root.setProperty("--fg-hero", sc.heroFg);
+  root.setProperty("--rule-hero", sc.heroRule);
+  root.setProperty("--surf-card", sc.cardBg);
+  root.setProperty("--fg-card", sc.cardFg);
+  root.setProperty("--rule-card", sc.cardRule);
+  root.setProperty("--surf-ink", sc.inkBg);
+  document.querySelectorAll("[data-thememode]").forEach((b) => {
+    b.setAttribute("aria-pressed", (b as HTMLElement).dataset.thememode === state.themeMode ? "true" : "false");
+  });
+}
+
+function applyPalette(key: PaletteKey): void {
+  state.palette = key;
+  sSet("srijan.palette", key);
+  applyThemeVars();
+  renderFairyLights();
+  renderFooter();
+  window.dispatchEvent(new CustomEvent("noel:palettechange"));
+}
+
+function applyThemeMode(mode: ThemeMode): void {
+  state.themeMode = mode;
+  sSet("srijan.themeMode", mode);
+  applyThemeVars();
   renderFairyLights();
   renderFooter();
   window.dispatchEvent(new CustomEvent("noel:palettechange"));
@@ -313,7 +381,7 @@ function setMotionState(on: boolean): void {
   state.motionOn = on;
   sSet("srijan.motion", on);
   document.documentElement.classList.toggle("motion-on", on);
-  const label = on ? "(Motion: on)" : "(Motion: off)";
+  const label = on ? "Motion: on" : "Motion: off";
   ["motion-toggle-desktop", "motion-toggle-mobile"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) {
@@ -334,6 +402,9 @@ function renderFooter(): void {
   for (let i = 0; i < 96; i++) {
     stair += `<rect x="${i}" y="0" width="1" height="1" fill="${cols[Math.floor(i / 4) % 4]}"/>`;
   }
+  const arrowSvg = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9L9 3M4 3h5v5"/></svg>`;
+  const waIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.2h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.12c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.19-1.18-1.57-1.18-2.99 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.77-.36h.56c.18 0 .42-.07.66.5.24.58.83 2.02.9 2.17.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.97 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.27.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38Z"/></svg>`;
+
   footer.innerHTML = `
     <div class="grid">
       <div class="col-full">
@@ -341,28 +412,38 @@ function renderFooter(): void {
       </div>
     </div>
     <div class="grid footer-cols">
-      <div class="footer-block">
-        <p class="t-micro footer-block-head">(Wishes)</p>
-        <p class="t-small">Merry Christmas 2026<br>Happy New Year 2027<br>Warmth, peace &amp; light<br>Shared by Srijan</p>
+      <div class="footer-block footer-brand-block">
+        <p class="t-micro footer-block-head eyebrow-label">Srijan Seal</p>
+        <p class="t-small footer-brand-copy">Merry Christmas 2026 &amp; Happy New Year 2027. Wishing you good health, peace, and a bright year ahead.</p>
+        <p class="t-micro footer-brand-role">Founder, <a class="footer-inline-link" href="https://www.spotmybusiness.in" target="_blank" rel="noopener noreferrer">Spot My Business</a> · Kolkata</p>
       </div>
       <div class="footer-block">
-        <p class="t-micro footer-block-head">(Sections)</p>
+        <p class="t-micro footer-block-head eyebrow-label">Sections</p>
         <ul class="footer-nav-list">
-          ${NAV_ITEMS.map((n) => `<li><a class="btn-text t-small u-anim" href="${esc(n.href)}">(${esc(n.label)})</a></li>`).join("")}
+          ${NAV_ITEMS.map((n) => `<li><a class="footer-link t-small" href="${esc(n.href)}">${esc(n.label)}</a></li>`).join("")}
         </ul>
       </div>
       <div class="footer-block">
-        <p class="t-micro footer-block-head">(Open Source)</p>
-        <p class="t-small">Static Vite app ready for GitHub &amp; Vercel. Photos are converted to pixel art locally in your browser — nothing is uploaded to any server.</p>
+        <p class="t-micro footer-block-head eyebrow-label">Connect</p>
+        <ul class="footer-nav-list">
+          <li><a class="footer-link t-small" href="https://www.spotmybusiness.in" target="_blank" rel="noopener noreferrer"><span>Spot My Business</span>${arrowSvg}</a></li>
+          <li><a class="footer-link t-small" href="https://www.linkedin.com/in/srijan-seal-2055b43a5" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span>${arrowSvg}</a></li>
+          <li><a class="footer-link t-small" href="https://github.com/SealSrijan" target="_blank" rel="noopener noreferrer"><span>GitHub</span>${arrowSvg}</a></li>
+        </ul>
       </div>
       <div class="footer-block">
-        <p class="t-micro footer-block-head">(Share &amp; Remix)</p>
-        <p class="t-small">Customize the recipient name, upload a photo, decorate your tree, export a crisp JPG, and send the link so friends can make their own.</p>
+        <p class="t-micro footer-block-head eyebrow-label">Say Hello</p>
+        <p class="t-small footer-contact-meta">Kolkata, West Bengal<br><a class="footer-inline-link tnum" href="tel:+919007960333">+91 9007960333</a></p>
+        <a class="footer-wa-btn t-small" href="https://wa.me/919007960333" target="_blank" rel="noopener noreferrer">
+          ${waIconSvg}
+          <span>WhatsApp</span>
+          ${arrowSvg}
+        </a>
       </div>
     </div>
     <div class="grid footer-bottom">
-      <p class="footer-honesty t-small">Merry Christmas 2026 &amp; Happy New Year 2027 — Built by Srijan · Deployed on Vercel · Source on GitHub.</p>
-      <p class="footer-ver t-micro">2026 → 2027</p>
+      <p class="footer-honesty t-micro">&copy; 2026 Srijan Seal &middot; <a class="footer-inline-link" href="https://www.spotmybusiness.in" target="_blank" rel="noopener noreferrer">spotmybusiness.in</a></p>
+      <p class="footer-ver t-micro">2026 &rarr; 2027</p>
     </div>
     <svg class="footer-staircase" viewBox="0 0 96 1" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${stair}</svg>
   `;
@@ -406,7 +487,7 @@ function initChrome(): void {
   }
 
   document.getElementById("header-nav")!.innerHTML = NAV_ITEMS.map(
-    (n) => `<a class="nav-link t-micro u-anim" href="${esc(n.href)}">(${esc(n.label)})</a>`
+    (n) => `<a class="nav-link t-micro u-anim" href="${esc(n.href)}">${esc(n.label)}</a>`
   ).join("");
   document.getElementById("menu-nav")!.innerHTML = NAV_ITEMS.map(
     (n) => `<a class="t-h1" href="${esc(n.href)}">${esc(n.label)}</a>`
@@ -448,6 +529,11 @@ function initChrome(): void {
   });
 
   window.addEventListener("resize", renderFairyLights, { passive: true });
+  darkMedia?.addEventListener?.("change", () => {
+    if (state.themeMode === "system") {
+      applyThemeMode("system");
+    }
+  });
   applyPalette(state.palette);
 }
 
@@ -499,11 +585,11 @@ function mountCountdown(wrap: HTMLElement, headingEl: HTMLElement, srEl: HTMLEle
     const targetMs = isNy ? ny.targetMs : xmas.targetMs;
     const cd = getCountdown(targetMs, Date.now());
     const ch = cdCellH();
-    const p = getPal();
+    const sc = getSurfaceColors();
 
     headingEl.textContent = isNy
-      ? `(Happy New Year ${ny.targetYear} in)`
-      : `(Christmas Day ${xmas.targetYear} in)`;
+      ? `Happy New Year ${ny.targetYear} in`
+      : `Christmas Day ${xmas.targetYear} in`;
 
     const parts = [
       { val: String(cd.days).padStart(2, "0"), label: "days" },
@@ -519,10 +605,10 @@ function mountCountdown(wrap: HTMLElement, headingEl: HTMLElement, srEl: HTMLEle
             (pt, i) => `
           <div class="cd-pair">
             <div class="cd-group">
-              ${svgBitmapText(pt.val, ch, p.ink, { ariaHidden: true, bold: true })}
+              ${svgBitmapText(pt.val, ch, sc.heroFg, { ariaHidden: true, bold: true })}
               <span class="t-micro cd-group-label">${pt.label}</span>
             </div>
-            ${i < 3 ? `<div class="cd-colon" style="margin:0 ${Math.max(2, Math.floor(ch * 0.4))}px;">${svgBitmapText(":", ch, p.ink, { ariaHidden: true, bold: true })}</div>` : ""}
+            ${i < 3 ? `<div class="cd-colon" style="margin:0 ${Math.max(2, Math.floor(ch * 0.4))}px;">${svgBitmapText(":", ch, sc.heroFg, { ariaHidden: true, bold: true })}</div>` : ""}
           </div>`
           )
           .join("")}
@@ -573,7 +659,7 @@ function renderApp(): void {
         state.sharedFromBanner
           ? `<div class="shared-greeting-strip t-small">
               <span><strong>A festive wish for ${esc(state.sharedFromBanner.to)}</strong> from ${esc(state.sharedFromBanner.from)}.</span>
-              <a class="btn-text t-micro u-anim" href="#card-section">(Make &amp; reshare your own ↓)</a>
+              <a class="btn-text t-micro u-anim" href="#card-section">Make your own card ↓</a>
             </div>`
           : ""
       }
@@ -591,13 +677,21 @@ function renderApp(): void {
       <figure class="hero-display-wrap">
         <canvas class="hero-canvas" id="hero-canvas" data-testid="hero-particle-canvas" aria-label="Pixel display showing ${esc(heroLabel)}"></canvas>
         <div class="grid hero-sub-row" style="padding-inline:0;">
-          <figcaption class="hero-caption t-micro" id="hero-cycle-caption">(For ${esc(heroLabel)} · click to morph)</figcaption>
+          <figcaption class="hero-caption t-micro" id="hero-cycle-caption">For ${esc(heroLabel)} · click to morph</figcaption>
           <div class="hero-controls">
             <div class="seg-group" id="palette-switcher" role="group" aria-label="Color theme">
               ${(Object.keys(PALETTES) as PaletteKey[])
                 .map(
                   (k) =>
                     `<button type="button" class="chip-toggle t-micro" data-pal="${k}" aria-pressed="${state.palette === k ? "true" : "false"}">${PALETTES[k].label}</button>`
+                )
+                .join("")}
+            </div>
+            <div class="seg-group" id="theme-mode-switcher" role="group" aria-label="Appearance">
+              ${(["light", "dark", "system"] as ThemeMode[])
+                .map(
+                  (m) =>
+                    `<button type="button" class="chip-toggle t-micro" data-thememode="${m}" aria-pressed="${state.themeMode === m ? "true" : "false"}">${m[0].toUpperCase() + m.slice(1)}</button>`
                 )
                 .join("")}
             </div>
@@ -617,7 +711,7 @@ function renderApp(): void {
 
       <div class="hero-countdown-panel">
         <div class="hero-cd-head">
-          <span class="t-micro" id="hero-cd-heading">(Christmas Day 2026 in)</span>
+          <span class="t-micro eyebrow-label" id="hero-cd-heading">Christmas Day 2026 in</span>
           <div class="seg-group" id="cd-target-group" role="group" aria-label="Countdown target">
             <button type="button" class="chip-toggle t-micro" data-cdtarget="xmas" aria-pressed="${state.countdownTarget === "xmas" ? "true" : "false"}">Christmas 2026</button>
             <button type="button" class="chip-toggle t-micro" data-cdtarget="ny" aria-pressed="${state.countdownTarget === "ny" ? "true" : "false"}">New Year 2027</button>
@@ -633,13 +727,13 @@ function renderApp(): void {
       </div>
     </section>
 
-    <!-- SECTION 2: PHOTO-TO-PIXEL WISH CARD & SHARE JPG + LINK (TOP) -->
+    <!-- SECTION 2: WISH CARD -->
     <section class="sec" id="card-section" data-surface="paper">
       <div class="grid">
-        <p class="col-1-3 t-micro">(Wish card &amp; pixel converter)</p>
+        <p class="col-1-3 t-micro eyebrow-label">Wish Card</p>
         <div class="col-5-12">
-          <h2 class="t-h2">Upload your photo, turn it into pixel art, and share the card.</h2>
-          <p class="t-body" style="margin-top:10px;">Set who it’s <strong>From</strong> and <strong>To</strong> (the big pixel name at the top updates instantly!), convert any photo up to <strong>64×64</strong> pixel art in your festive theme, and send a crisp JPG card with a remixable link.</p>
+          <h2 class="t-h2">Make a pixel wish card and send it to someone special.</h2>
+          <p class="t-body" style="margin-top:10px;">Add your names to update the banner above, turn a photo into pixel art up to <strong>64×64</strong>, and download or share the card with your link.</p>
         </div>
       </div>
       <div class="grid">
@@ -647,13 +741,13 @@ function renderApp(): void {
       </div>
     </section>
 
-    <!-- SECTION 3: INTERACTIVE PIXEL CHRISTMAS TREE -->
+    <!-- SECTION 3: INTERACTIVE CHRISTMAS TREE -->
     <section class="sec" id="tree-section" data-surface="ink">
       <div class="grid">
-        <p class="col-1-3 t-micro">(Christmas tree)</p>
+        <p class="col-1-3 t-micro eyebrow-label">Christmas Tree</p>
         <div class="col-5-12">
-          <h2 class="t-h2 t-paper">Decorate the pixel tree.</h2>
-          <p class="t-body" style="margin-top:10px;">Hang ornaments with wishes, switch the fairy lights &amp; topper, unwrap the five gifts below, or play a music box carol. Your tree joins your wish card automatically!</p>
+          <h2 class="t-h2 t-paper">Decorate the tree.</h2>
+          <p class="t-body" style="margin-top:10px;">Hang ornaments with your own wishes, change the lights and topper, unwrap the five gifts below, or play a carol. Your tree appears on your wish card too.</p>
         </div>
       </div>
       <div class="grid">
@@ -668,8 +762,8 @@ function renderApp(): void {
     main.querySelector("#hero-cycle-caption") as HTMLElement,
     {
       getDisplayName,
-      getBg: () => getPal().sodium,
-      getInk: () => getPal().ink,
+      getBg: () => getSurfaceColors().heroBg,
+      getInk: () => (isDarkActive() ? getPal().sodium : getPal().ink),
       getSparkles: () => {
         const p = getPal();
         return [p.coral, p.green, p.gold, p.blue, p.pink];
@@ -689,6 +783,14 @@ function renderApp(): void {
     main.querySelectorAll("[data-pal]").forEach((b) => {
       b.setAttribute("aria-pressed", (b as HTMLElement).dataset.pal === key ? "true" : "false");
     });
+  });
+
+  // Appearance switcher (Light / Dark / System)
+  main.querySelector("#theme-mode-switcher")?.addEventListener("click", (e) => {
+    const btn = (e.target as Element).closest?.("[data-thememode]") as HTMLElement | null;
+    if (!btn) return;
+    const mode = btn.dataset.thememode as ThemeMode;
+    applyThemeMode(mode);
   });
 
   // Fairy lights toggle

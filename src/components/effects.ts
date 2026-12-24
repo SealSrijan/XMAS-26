@@ -75,22 +75,22 @@ export function initHeroParticleCanvas(
       {
         desktop: heroName,
         mobile: splitHeroNameForMobile(heroName),
-        caption: `(For ${heroName} · click to morph)`,
+        caption: `For ${heroName} · click to morph`,
       },
       {
         desktop: "25/12",
         mobile: ["25/12"],
-        caption: "(Merry Christmas 2026)",
+        caption: "Merry Christmas 2026",
       },
       {
         desktop: "2027",
         mobile: ["2027"],
-        caption: "(Happy New Year 2027)",
+        caption: "Happy New Year 2027",
       },
       {
         desktop: "JOY!",
         mobile: ["JOY!"],
-        caption: "(Warmth, peace & light)",
+        caption: "Warmth, peace & light",
       },
     ];
   };

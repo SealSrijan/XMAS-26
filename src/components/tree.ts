@@ -179,7 +179,7 @@ export function mountChristmasTree(
 
       <div class="tree-panel-col">
         <div class="tree-control-block" style="border-top:0; padding-top:0;">
-          <span class="t-micro tree-control-label">(01. Choose an ornament &amp; click a branch)</span>
+          <span class="t-micro tree-control-label">01 · Pick an ornament</span>
           <div class="ornament-picker" id="tree-orn-picker">
             ${ORNAMENT_TYPES.map(
               (o) => `
@@ -190,13 +190,13 @@ export function mountChristmasTree(
             ).join("")}
           </div>
           <div class="field-group" style="margin-top:12px;">
-            <label class="t-micro" for="tree-note-input">Optional wish note for next ornament</label>
+            <label class="t-micro" for="tree-note-input">Wish note (optional)</label>
             <input class="text-input" id="tree-note-input" type="text" maxlength="48" placeholder="e.g. Safe travels home">
           </div>
         </div>
 
         <div class="tree-control-block">
-          <span class="t-micro tree-control-label">(02. Fairy lights &amp; topper)</span>
+          <span class="t-micro tree-control-label">02 · Lights, topper &amp; tree</span>
           <div class="seg-group" id="tree-light-modes">
             ${(["twinkle", "chase", "warm", "steady", "off"] as LightMode[])
               .map(
@@ -224,7 +224,7 @@ export function mountChristmasTree(
         </div>
 
         <div class="tree-control-block">
-          <span class="t-micro tree-control-label">(03. Music box carols)</span>
+          <span class="t-micro tree-control-label">03 · Music box</span>
           <div class="tree-music-row" id="tree-music-row">
             ${musicBox
               .getSongs()
@@ -238,7 +238,7 @@ export function mountChristmasTree(
         </div>
 
         <div class="tree-control-block">
-          <span class="t-micro tree-control-label">(04. Quick actions)</span>
+          <span class="t-micro tree-control-label">04 · Actions</span>
           <div class="tree-actions-row">
             <button type="button" class="btn-primary btn-sm t-micro" id="tree-auto-btn"><span>Auto-decorate</span></button>
             <button type="button" class="chip-toggle t-micro" id="tree-reset-btn">Default set</button>
@@ -248,7 +248,7 @@ export function mountChristmasTree(
         </div>
 
         <div class="tree-control-block">
-          <span class="t-micro tree-control-label">(05. Wishes hung on branches)</span>
+          <span class="t-micro tree-control-label">05 · Branch wishes</span>
           <div class="tree-notes-list" id="tree-notes-list"></div>
         </div>
       </div>
@@ -409,7 +409,7 @@ export function mountChristmasTree(
           const meta = ORNAMENT_TYPES.find((t) => t.id === o.type) || ORNAMENT_TYPES[0];
           return `<div class="tree-note-row t-micro">
             <span><strong style="color:${meta.color};">■</strong> ${esc(o.note || meta.label)}</span>
-            <button type="button" class="btn-text t-micro" data-del-orn="${esc(o.id)}" aria-label="Remove ornament ${esc(o.note || meta.label)}">(Remove)</button>
+            <button type="button" class="btn-text t-micro" data-del-orn="${esc(o.id)}" aria-label="Remove ornament ${esc(o.note || meta.label)}">Remove</button>
           </div>`;
         })
         .join("");

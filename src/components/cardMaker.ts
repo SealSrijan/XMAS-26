@@ -311,7 +311,7 @@ export function renderWishCardCanvas(
   ctx.fillStyle = "#FFFFFF";
   ctx.font = '600 11px "Inter Tight", "Helvetica Neue", Arial, sans-serif';
   ctx.textAlign = "center";
-  ctx.fillText("MAKE & RESHARE YOUR OWN PIXEL WISH CARD  ·  SEASON 2026–2027", 270, 705);
+  ctx.fillText("MERRY CHRISTMAS & HAPPY NEW YEAR  ·  2026 – 2027", 270, 705);
 
   ctx.restore();
 }
@@ -345,8 +345,8 @@ export function mountCardSection(
             <input type="file" id="photo-upload-input" accept="image/*" class="visually-hidden">
             <div class="upload-drop-inner">
               <div>
-                <p class="t-small" style="font-weight:700;">Turn your photo into theme pixel art</p>
-                <p class="t-micro" style="margin-top:4px;opacity:0.85;">Upload a selfie, pet, or festive photo — converted privately right in your browser.</p>
+                <p class="t-small" style="font-weight:700;">Turn a photo into pixel art</p>
+                <p class="t-micro" style="margin-top:4px;opacity:0.85;">Drop in a selfie, pet, or holiday photo. Everything stays on your device.</p>
               </div>
               <button type="button" class="btn-primary btn-sm t-small" id="photo-upload-btn"><span>Upload Photo</span></button>
             </div>
@@ -390,11 +390,11 @@ export function mountCardSection(
 
           <div class="palette-group" role="radiogroup" aria-label="Paint colors" id="card-swatches"></div>
           <div class="badge-tools" id="card-tools">
-            <button type="button" class="chip-toggle t-micro" data-tool="pen" aria-pressed="true">(Pen)</button>
-            <button type="button" class="chip-toggle t-micro" data-tool="erase" aria-pressed="false">(Erase)</button>
-            <button type="button" class="chip-toggle t-micro" data-tool="mirror" aria-pressed="false">(Mirror)</button>
-            <button type="button" class="chip-toggle t-micro" id="card-undo">(Undo)</button>
-            <button type="button" class="chip-toggle t-micro" id="card-clear">(Clear)</button>
+            <button type="button" class="chip-toggle t-micro" data-tool="pen" aria-pressed="true">Pen</button>
+            <button type="button" class="chip-toggle t-micro" data-tool="erase" aria-pressed="false">Erase</button>
+            <button type="button" class="chip-toggle t-micro" data-tool="mirror" aria-pressed="false">Mirror</button>
+            <button type="button" class="chip-toggle t-micro" id="card-undo">Undo</button>
+            <button type="button" class="chip-toggle t-micro" id="card-clear">Clear</button>
           </div>
           <p class="t-micro" id="photo-status" style="margin-top:8px;opacity:0.85;"></p>
         </div>
@@ -403,21 +403,21 @@ export function mountCardSection(
         <div class="card-preview-col">
           <div class="card-fields-grid">
             <div class="field-group">
-              <label class="t-micro" for="card-to-input">To (Recipient — updates Hero name!)</label>
-              <input class="text-input" type="text" id="card-to-input" maxlength="20" value="${esc(initSt.toName)}" placeholder="e.g. Maya (defaults to SRIJAN)">
+              <label class="t-micro" for="card-to-input">To</label>
+              <input class="text-input" type="text" id="card-to-input" maxlength="20" value="${esc(initSt.toName)}" placeholder="e.g. Maya">
             </div>
             <div class="field-group">
-              <label class="t-micro" for="card-from-input">From (Sender)</label>
+              <label class="t-micro" for="card-from-input">From</label>
               <input class="text-input" type="text" id="card-from-input" maxlength="20" value="${esc(initSt.fromName)}" placeholder="Your name">
             </div>
           </div>
           <div class="field-group" style="margin-top:12px;">
-            <label class="t-micro" for="card-msg-input">Wish message (Christmas &amp; New Year 2027)</label>
+            <label class="t-micro" for="card-msg-input">Message</label>
             <input class="text-input" type="text" id="card-msg-input" maxlength="80" value="${esc(initSt.message)}" placeholder="Merry Christmas & Happy New Year 2027!">
           </div>
           <div style="margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
             <button type="button" class="chip-toggle t-micro" id="card-include-tree-btn" aria-pressed="${initSt.includeTree ? "true" : "false"}">Include my tree: ${initSt.includeTree ? "on" : "off"}</button>
-            <span class="t-micro" style="opacity:0.8;">Preview exports at crisp 1080 × 1440 JPG.</span>
+            <span class="t-micro" style="opacity:0.8;">Exports at 1080 × 1440 JPG.</span>
           </div>
 
           <div class="card-jpg-frame">
@@ -429,10 +429,10 @@ export function mountCardSection(
       <!-- SHARE BAR BELOW CARD -->
       <div class="share-panel" id="share-panel">
         <div class="share-panel-copy">
-          <p class="t-micro">(Share your card &amp; tree)</p>
-          <h3 class="t-h2" style="margin-top:6px;">Send the JPG &amp; a link so they can make their own.</h3>
+          <p class="t-micro eyebrow-label">Share your card</p>
+          <h3 class="t-h2" style="margin-top:6px;">Send the card and link.</h3>
           <p class="t-small" style="margin-top:8px;opacity:0.88;">
-            Sharing includes your high-res pixel art JPG card along with your personalized wish link (carrying the name, message, theme, and decorated Christmas tree). Anyone who opens your link sees your greeting and can customize and reshare!
+            Share your JPG card with a link that keeps the names, message, palette, and decorated tree so anyone you send it to can make their own.
           </p>
         </div>
         <div class="share-actions-row">
@@ -863,7 +863,7 @@ export function mountCardSection(
     try {
       const { blob, filename } = await generateJpgBlob();
       triggerDownload(blob, filename);
-      shareToast.textContent = `Downloaded ${filename} (1080 × 1440 JPG)!`;
+      shareToast.textContent = `Saved ${filename}.`;
     } catch {
       shareToast.textContent = "Could not generate JPG. Try again.";
     }
@@ -874,7 +874,7 @@ export function mountCardSection(
     const url = opts.buildShareUrl();
     try {
       await navigator.clipboard.writeText(url);
-      shareToast.textContent = "Personalized card & tree link copied! Anyone opening it can make & reshare their own.";
+      shareToast.textContent = "Link copied.";
     } catch {
       shareToast.textContent = `Share link: ${url}`;
     }
@@ -886,27 +886,27 @@ export function mountCardSection(
     const url = opts.buildShareUrl();
     const to = st.toName.trim() || "Friend";
     const from = st.fromName.trim() || "Srijan";
-    const text = `Merry Christmas & Happy New Year 2027, ${to}! From ${from}. Make & reshare your own pixel card & tree: ${url}`;
+    const text = `Merry Christmas & Happy New Year 2027, ${to}! From ${from}. Make your own card: ${url}`;
     try {
       const { blob, filename } = await generateJpgBlob();
       const file = new File([blob], filename, { type: "image/jpeg" });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: `Festive Wish for ${to}`,
+          title: `Christmas Wish for ${to}`,
           text,
           files: [file],
           url,
         });
-        shareToast.textContent = "Card JPG & personalized link shared!";
+        shareToast.textContent = "Card and link shared.";
         return;
       }
       // Desktop fallback: download JPG + copy link!
       triggerDownload(blob, filename);
       try {
         await navigator.clipboard.writeText(url);
-        shareToast.textContent = "JPG downloaded & share link copied! Attach the JPG when you send the link.";
+        shareToast.textContent = `Saved ${filename} and copied the link. Attach the image when sending.`;
       } catch {
-        shareToast.textContent = `JPG downloaded! Share this link: ${url}`;
+        shareToast.textContent = `Saved ${filename}. Share this link: ${url}`;
       }
     } catch (err) {
       if ((err as Error)?.name === "AbortError") return;
