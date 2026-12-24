@@ -3,6 +3,7 @@ import {
   ORNAMENT_TYPES,
   type ThemePalette,
 } from "../data/christmasData";
+import { trackEvent } from "../lib/analytics";
 import { esc, layoutGlyphLines } from "../lib/bitmap";
 import { isTreeFoliageCell, isTreeTrunkCell } from "../lib/christmas";
 import { pixelateRgbaToTheme, sanitizeHeroName } from "../lib/pixelate";
@@ -588,6 +589,7 @@ export function mountCardSection(
       // Default to 32x32 on first upload so portraits look crisp immediately (and 64x64 is 1 click away)
       const nextSize = st.hasPhoto ? st.gridSize : 32;
       opts.saveState({ ...st, gridSize: nextSize, hasPhoto: true, presetId: null });
+      trackEvent("photo_upload", { grid_size: nextSize });
       container.querySelectorAll("[data-grid]").forEach((b) => {
         b.setAttribute("aria-pressed", Number((b as HTMLElement).dataset.grid) === nextSize ? "true" : "false");
       });
@@ -868,6 +870,13 @@ export function mountCardSection(
     try {
       const { blob, filename } = await generateJpgBlob();
       triggerDownload(blob, filename);
+      const st = opts.getState();
+      trackEvent("download_jpg", {
+        has_photo: st.hasPhoto,
+        include_tree: st.includeTree,
+        grid_size: st.gridSize,
+        palette: opts.getPalette().key,
+      });
       shareToast.textContent = `Saved ${filename}.`;
     } catch {
       shareToast.textContent = "Could not generate JPG. Try again.";
@@ -884,6 +893,11 @@ export function mountCardSection(
     }
     try {
       await navigator.clipboard.writeText(url);
+      const st = opts.getState();
+      trackEvent("copy_share_link", {
+        has_photo: st.hasPhoto,
+        include_tree: st.includeTree,
+      });
       shareToast.textContent = "Link copied.";
     } catch {
       shareToast.textContent = `Share link: ${url}`;
@@ -911,11 +925,21 @@ export function mountCardSection(
           text,
           files: [file],
         });
+        trackEvent("share_jpg_link", {
+          method: "native_share",
+          has_photo: st.hasPhoto,
+          include_tree: st.includeTree,
+        });
         shareToast.textContent = "Card and link shared.";
         return;
       }
       // Desktop fallback: download JPG + copy link!
       triggerDownload(blob, filename);
+      trackEvent("share_jpg_link", {
+        method: "desktop_fallback",
+        has_photo: st.hasPhoto,
+        include_tree: st.includeTree,
+      });
       try {
         await navigator.clipboard.writeText(url);
         shareToast.textContent = `Saved ${filename} and copied the link. Attach the image when sending.`;

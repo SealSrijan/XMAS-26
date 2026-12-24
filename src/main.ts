@@ -13,6 +13,7 @@ import {
   type PaletteKey,
   type TreeOrnament,
 } from "./data/christmasData";
+import { trackEvent } from "./lib/analytics";
 import { esc, makeRng, svgBitmapText } from "./lib/bitmap";
 import {
   decodeShareQuery,
@@ -175,6 +176,10 @@ function hydrateFromShareUrl(): void {
       to: payload.to || "Friend",
       from: payload.from || "Srijan",
     };
+    trackEvent("shared_link_open", {
+      has_to: Boolean(payload.to),
+      has_from: Boolean(payload.from),
+    });
   }
 }
 
@@ -530,6 +535,7 @@ function initChrome(): void {
     const order: ThemeMode[] = ["light", "dark", "system"];
     const next = order[(order.indexOf(state.themeMode) + 1) % order.length];
     applyThemeMode(next);
+    trackEvent("theme_switch", { type: "appearance", value: next });
   };
   document.getElementById("theme-toggle-desktop")?.addEventListener("click", cycleThemeMode);
   document.getElementById("theme-toggle-mobile")?.addEventListener("click", cycleThemeMode);
@@ -810,6 +816,7 @@ function renderApp(): void {
     if (!btn) return;
     const key = btn.dataset.pal as PaletteKey;
     applyPalette(key);
+    trackEvent("theme_switch", { type: "palette", value: key });
     main.querySelectorAll("[data-pal]").forEach((b) => {
       b.setAttribute("aria-pressed", (b as HTMLElement).dataset.pal === key ? "true" : "false");
     });
