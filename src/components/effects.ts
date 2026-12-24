@@ -117,8 +117,8 @@ export function initHeroParticleCanvas(
     const cycle = getCycle();
     const item = cycle[idx % cycle.length];
     const lines = isMobile ? item.mobile : [item.desktop];
-    // Use uniform 7x9 regular GLYPHS so every letter A–Z matches stroke weight cleanly
-    const layout = layoutGlyphLines(lines, 2, false);
+    // Bold chunky 7x9 GLYPHS_BOLD (complete A–Z) restores the iconic poster punch
+    const layout = layoutGlyphLines(lines, 2, true);
     const totalCols = Math.max(layout.cols, isMobile ? 24 : 36);
     const totalRows = Math.max(layout.rows, 9);
     const offsetX = (totalCols - layout.cols) / 2;

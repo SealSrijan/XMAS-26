@@ -602,13 +602,13 @@ html:not(.motion-on) .btn-primary:hover::before { transform: scaleX(1); }
 /* Hero */
 .hero-sec {
   padding-inline: var(--margin);
-  padding-top: var(--s5);
-  padding-bottom: var(--s5);
+  padding-top: var(--s4);
+  padding-bottom: var(--s4);
   position: relative;
 }
 @media (min-width: 1024px) {
   .hero-sec {
-    min-height: calc(100svh - var(--header-h));
+    min-height: calc(100svh - var(--header-h) - 16px);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -629,7 +629,7 @@ html:not(.motion-on) .btn-primary:hover::before { transform: scaleX(1); }
   .hero-top-date { grid-column: 9 / 13; }
 }
 
-.hero-display-wrap { margin-top: var(--s4); }
+.hero-display-wrap { margin-top: var(--s3); }
 .hero-canvas {
   display: block;
   width: 100%;
@@ -637,7 +637,7 @@ html:not(.motion-on) .btn-primary:hover::before { transform: scaleX(1); }
   cursor: pointer;
 }
 @media (min-width: 768px) {
-  .hero-canvas { aspect-ratio: 39 / 8.5; }
+  .hero-canvas { aspect-ratio: 44 / 7.2; }
 }
 .hero-sub-row {
   margin-top: var(--s3);
@@ -1486,13 +1486,22 @@ html:not(.motion-on) .btn-primary:hover::before { transform: scaleX(1); }
   margin-top: var(--s1);
   align-items: end;
 }
+.hero-wish-headline {
+  margin-top: var(--s3);
+  font-size: clamp(1.5rem, 3.1vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  max-width: 30ch;
+  color: var(--ink);
+}
 .hero-countdown-panel {
-  margin-top: var(--s4);
-  padding-top: var(--s4);
+  margin-top: var(--s3);
+  padding-top: var(--s3);
   border-top: var(--rule-strong);
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s2);
 }
 .hero-cd-head {
   display: flex;
@@ -1531,7 +1540,10 @@ html:not(.motion-on) .btn-primary:hover::before { transform: scaleX(1); }
 .share-panel .inline-toast { color: var(--ink); }
 
 /* Footer */
-.site-footer { padding-top: var(--s7); }
+.site-footer {
+  padding-top: var(--s7);
+  border-top: 4px solid var(--sodium);
+}
 .footer-logo-svg { display: block; width: 100%; height: auto; }
 .footer-cols { margin-top: var(--s6); row-gap: var(--s5); }
 .footer-block { grid-column: 1 / -1; }

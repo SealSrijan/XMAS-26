@@ -69,8 +69,8 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "#hero" },
-  { label: "Tree", href: "#tree-section" },
   { label: "Card", href: "#card-section" },
+  { label: "Tree", href: "#tree-section" },
   { label: "Share", href: "#share-panel" },
 ];
 

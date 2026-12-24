@@ -337,7 +337,7 @@ function renderFooter(): void {
   footer.innerHTML = `
     <div class="grid">
       <div class="col-full">
-        ${svgBitmapText("SRIJAN", 10, p.sodium, { fluid: true, className: "footer-logo-svg", ariaHidden: true })}
+        ${svgBitmapText("SRIJAN", 10, p.sodium, { fluid: true, bold: true, className: "footer-logo-svg", ariaHidden: true })}
       </div>
     </div>
     <div class="grid footer-cols">
@@ -371,6 +371,7 @@ function renderFooter(): void {
 function initChrome(): void {
   const logoLink = document.getElementById("header-logo-link") as HTMLElement;
   logoLink.innerHTML = svgBitmapText("SRIJAN", 3, "currentColor", {
+    bold: true,
     perCell: true,
     className: "logo-svg",
     ariaHidden: true,
@@ -606,6 +607,14 @@ function renderApp(): void {
         </div>
       </figure>
 
+      <h1 class="hero-wish-headline" id="hero-wish-headline">
+        ${
+          state.card.toName.trim()
+            ? `Merry Christmas, ${esc(state.card.toName.trim())} &amp; a bright Happy New Year 2027!`
+            : "Merry Christmas 2026 &amp; a bright Happy New Year 2027!"
+        }
+      </h1>
+
       <div class="hero-countdown-panel">
         <div class="hero-cd-head">
           <span class="t-micro" id="hero-cd-heading">(Christmas Day 2026 in)</span>
@@ -624,7 +633,21 @@ function renderApp(): void {
       </div>
     </section>
 
-    <!-- SECTION 2: INTERACTIVE PIXEL CHRISTMAS TREE -->
+    <!-- SECTION 2: PHOTO-TO-PIXEL WISH CARD & SHARE JPG + LINK (TOP) -->
+    <section class="sec" id="card-section" data-surface="paper">
+      <div class="grid">
+        <p class="col-1-3 t-micro">(Wish card &amp; pixel converter)</p>
+        <div class="col-5-12">
+          <h2 class="t-h2">Upload your photo, turn it into pixel art, and share the card.</h2>
+          <p class="t-body" style="margin-top:10px;">Set who it’s <strong>From</strong> and <strong>To</strong> (the big pixel name at the top updates instantly!), convert any photo up to <strong>64×64</strong> pixel art in your festive theme, and send a crisp JPG card with a remixable link.</p>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="col-full" id="home-card-mount"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE PIXEL CHRISTMAS TREE -->
     <section class="sec" id="tree-section" data-surface="ink">
       <div class="grid">
         <p class="col-1-3 t-micro">(Christmas tree)</p>
@@ -635,20 +658,6 @@ function renderApp(): void {
       </div>
       <div class="grid">
         <div class="col-full" id="home-tree-mount"></div>
-      </div>
-    </section>
-
-    <!-- SECTION 3: PHOTO-TO-PIXEL WISH CARD & SHARE JPG + LINK -->
-    <section class="sec" id="card-section" data-surface="paper">
-      <div class="grid">
-        <p class="col-1-3 t-micro">(Wish card &amp; pixel converter)</p>
-        <div class="col-5-12">
-          <h2 class="t-h2">Upload your photo, turn it into pixel art, and share the card.</h2>
-          <p class="t-body" style="margin-top:10px;">Set who it’s <strong>From</strong> and <strong>To</strong> (the big pixel name at the top updates instantly!), convert any photo to match your festive theme, and send a crisp JPG card with a remixable link.</p>
-        </div>
-      </div>
-      <div class="grid">
-        <div class="col-full" id="home-card-mount"></div>
       </div>
     </section>
   `;
@@ -736,6 +745,7 @@ function renderApp(): void {
 
   // Photo-to-Pixel Wish Card Maker + Share JPG + Link
   const fromToTag = main.querySelector("#hero-from-to-tag") as HTMLElement;
+  const wishHeadline = main.querySelector("#hero-wish-headline") as HTMLElement;
   mountCardSection(main.querySelector("#home-card-mount") as HTMLElement, {
     getState: () => state.card,
     saveState: (next) => {
@@ -745,9 +755,15 @@ function renderApp(): void {
     getPalette: getPal,
     getTree: () => state.tree,
     onRecipientChange: (name) => {
-      fromToTag.textContent = name.trim()
-        ? `TO: ${name.trim().toUpperCase()} · 25.12.26 / 01.01.27`
+      const trimmed = name.trim();
+      fromToTag.textContent = trimmed
+        ? `TO: ${trimmed.toUpperCase()} · 25.12.26 / 01.01.27`
         : `BY ${(state.card.fromName || "SRIJAN").toUpperCase()} · 25.12.26 / 01.01.27`;
+      if (wishHeadline) {
+        wishHeadline.textContent = trimmed
+          ? `Merry Christmas, ${trimmed} & a bright Happy New Year 2027!`
+          : "Merry Christmas 2026 & a bright Happy New Year 2027!";
+      }
       window.dispatchEvent(new CustomEvent("noel:namechange"));
     },
     buildShareUrl,

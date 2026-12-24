@@ -11,7 +11,7 @@ import type { TreeState } from "./tree";
 export type CardColorMode = "theme" | "festive" | "full";
 
 export interface CardState {
-  gridSize: number; // 16 | 24 | 32
+  gridSize: number; // 16 | 24 | 32 | 64
   pixels: string[]; // gridSize * gridSize hex strings
   presetId: string | null;
   hasPhoto: boolean;
@@ -211,13 +211,13 @@ export function renderWishCardCanvas(
     ctx.fillRect(10 + i * 30, 68, 12, 8);
   }
 
-  // Bitmap wordmark in header
+  // Bitmap wordmark in header (chunky bold matching hero)
   const heroWord = sanitizeHeroName(st.toName || "SRIJAN", "SRIJAN").slice(0, 10);
-  const wordLayout = layoutGlyphLines([heroWord], 1, false);
+  const wordLayout = layoutGlyphLines([heroWord], 1, true);
   const wordCell = Math.min(3.2, 230 / Math.max(1, wordLayout.cols * 1.15));
   ctx.fillStyle = p.sodium;
   for (const c of wordLayout.cells) {
-    ctx.fillRect(24 + c.x * wordCell * 1.15, 18 + c.y * wordCell, wordCell * 1.15 + 0.3, wordCell + 0.3);
+    ctx.fillRect(24 + c.x * wordCell * 1.15, 18 + c.y * wordCell, wordCell * 1.15 + 0.35, wordCell + 0.35);
   }
 
   // Right header tag
@@ -244,14 +244,21 @@ export function renderWishCardCanvas(
   ctx.fillRect(artX, artY, artSize, artSize);
 
   const n = st.gridSize;
-  const pxSize = (artSize - 16) / n;
-  const ox = artX + 8;
-  const oy = artY + 8;
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      ctx.fillStyle = st.pixels[r * n + c] || p.paper;
-      ctx.fillRect(ox + c * pxSize, oy + r * pxSize, pxSize + 0.35, pxSize + 0.35);
+  const off = document.createElement("canvas");
+  off.width = n;
+  off.height = n;
+  const offCtx = off.getContext("2d");
+  if (offCtx) {
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        offCtx.fillStyle = st.pixels[r * n + c] || p.paper;
+        offCtx.fillRect(c, r, 1, 1);
+      }
     }
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, artX + 8, artY + 8, artSize - 16, artSize - 16);
+    ctx.restore();
   }
   ctx.strokeStyle = p.ink;
   ctx.lineWidth = 3;
@@ -349,7 +356,7 @@ export function mountCardSection(
             <div class="conv-row">
               <span class="t-micro">Grid</span>
               <div class="seg-group" id="card-grid-group">
-                ${[16, 24, 32]
+                ${[16, 24, 32, 64]
                   .map(
                     (s) =>
                       `<button type="button" class="chip-toggle t-micro" data-grid="${s}" aria-pressed="${initSt.gridSize === s ? "true" : "false"}">${s}×${s}</button>`
@@ -471,11 +478,15 @@ export function mountCardSection(
       .join("");
   };
 
+  let previewRaf = 0;
+  let editorCssSize = 420;
+
   const drawEditor = () => {
     const st = opts.getState();
     const n = st.gridSize;
     const rect = editorCanvas.getBoundingClientRect();
     const cssSize = Math.max(240, Math.min(rect.width || 420, 520));
+    editorCssSize = cssSize;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     editorCanvas.width = Math.round(cssSize * dpr);
     editorCanvas.height = Math.round(cssSize * dpr);
@@ -483,19 +494,50 @@ export function mountCardSection(
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const p = opts.getPalette();
-    ctx.fillStyle = p.ink;
-    ctx.fillRect(0, 0, cssSize, cssSize);
     const cell = cssSize / n;
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        ctx.fillStyle = st.pixels[r * n + c] || p.paper;
-        ctx.fillRect(c * cell + 0.5, r * cell + 0.5, Math.max(1, cell - 0.5), Math.max(1, cell - 0.5));
+
+    // Fast seamless offscreen blit so 64×64 renders crisply with zero seam artifacts
+    const off = document.createElement("canvas");
+    off.width = n;
+    off.height = n;
+    const offCtx = off.getContext("2d");
+    if (offCtx) {
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          offCtx.fillStyle = st.pixels[r * n + c] || p.paper;
+          offCtx.fillRect(c, r, 1, 1);
+        }
       }
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(off, 0, 0, cssSize, cssSize);
+    }
+
+    // Crisp hairline grid only at larger cell sizes (16/24/32); ultra-clean borderless view at 64×64
+    if (cell >= 9) {
+      ctx.strokeStyle = "rgba(10, 10, 10, 0.25)";
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      for (let i = 1; i < n; i++) {
+        const pos = Math.round(i * cell) + 0.5;
+        ctx.moveTo(pos, 0);
+        ctx.lineTo(pos, cssSize);
+        ctx.moveTo(0, pos);
+        ctx.lineTo(cssSize, pos);
+      }
+      ctx.stroke();
     }
   };
 
   const drawPreview = () => {
     renderWishCardCanvas(previewCanvas, opts.getState(), opts.getPalette(), opts.getTree(), 1);
+  };
+
+  const schedulePreview = () => {
+    if (previewRaf) return;
+    previewRaf = window.requestAnimationFrame(() => {
+      previewRaf = 0;
+      drawPreview();
+    });
   };
 
   const reQuantizeUploadedImage = () => {
@@ -542,8 +584,8 @@ export function mountCardSection(
       uploadedImage = img;
       URL.revokeObjectURL(url);
       const st = opts.getState();
-      // Default to 24x24 on first upload so faces look super sharp immediately
-      const nextSize = st.hasPhoto ? st.gridSize : 24;
+      // Default to 32x32 on first upload so portraits look crisp immediately (and 64x64 is 1 click away)
+      const nextSize = st.hasPhoto ? st.gridSize : 32;
       opts.saveState({ ...st, gridSize: nextSize, hasPhoto: true, presetId: null });
       container.querySelectorAll("[data-grid]").forEach((b) => {
         b.setAttribute("aria-pressed", Number((b as HTMLElement).dataset.grid) === nextSize ? "true" : "false");
@@ -661,7 +703,20 @@ export function mountCardSection(
     drawPreview();
   });
 
-  // Painting
+  // O(1) incremental canvas painting so even 64×64 drags stay silky-smooth at 60fps
+  const paintSingleCell = (r: number, c: number, col: string, n: number) => {
+    const ctx = editorCanvas.getContext("2d");
+    if (!ctx) return;
+    const cell = editorCssSize / n;
+    ctx.fillStyle = col;
+    ctx.fillRect(c * cell, r * cell, Math.ceil(cell), Math.ceil(cell));
+    if (cell >= 9) {
+      ctx.strokeStyle = "rgba(10, 10, 10, 0.25)";
+      ctx.lineWidth = 0.75;
+      ctx.strokeRect(c * cell + 0.25, r * cell + 0.25, Math.max(1, cell - 0.5), Math.max(1, cell - 0.5));
+    }
+  };
+
   const paintAt = (e: PointerEvent) => {
     const st = opts.getState();
     const n = st.gridSize;
@@ -671,10 +726,14 @@ export function mountCardSection(
     const col = tool === "erase" ? opts.getPalette().paper.toUpperCase() : currentColor;
     const next = [...st.pixels];
     next[r * n + c] = col;
-    if (mirror) next[r * n + (n - 1 - c)] = col;
+    paintSingleCell(r, c, col, n);
+    if (mirror) {
+      const mc = n - 1 - c;
+      next[r * n + mc] = col;
+      paintSingleCell(r, mc, col, n);
+    }
     opts.saveState({ ...st, pixels: next, presetId: null });
-    drawEditor();
-    drawPreview();
+    schedulePreview();
   };
 
   editorCanvas.addEventListener("pointerdown", (e) => {
@@ -882,6 +941,7 @@ export function mountCardSection(
   ro.observe(editorCanvas);
 
   opts.onCleanup(() => {
+    if (previewRaf) window.cancelAnimationFrame(previewRaf);
     ro.disconnect();
     window.removeEventListener("noel:palettechange", onPaletteChange);
     window.removeEventListener("noel:treechange", onTreeChange);
