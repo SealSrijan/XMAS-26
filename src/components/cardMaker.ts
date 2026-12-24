@@ -331,7 +331,7 @@ export function mountCardSection(
   const initSt = opts.getState();
   let uploadedImage: HTMLImageElement | null = null;
   let history: string[][] = [];
-  let tool: "pen" | "erase" = "pen";
+  let tool: "none" | "pen" | "erase" = "none";
   let mirror = false;
   let painting = false;
   let currentColor = opts.getPalette().coral.toUpperCase();
@@ -386,11 +386,12 @@ export function mountCardSection(
             ).join("")}
           </div>
 
-          <canvas class="badge-editor-canvas" id="card-editor-canvas" tabindex="0" role="img" aria-label="Pixel art editor canvas. Upload a photo or paint directly."></canvas>
+          <canvas class="badge-editor-canvas" id="card-editor-canvas" tabindex="0" role="img" aria-label="Pixel art editor canvas. Select Pen or Erase to draw."></canvas>
 
           <div class="palette-group" role="radiogroup" aria-label="Paint colors" id="card-swatches"></div>
           <div class="badge-tools" id="card-tools">
-            <button type="button" class="chip-toggle t-micro" data-tool="pen" aria-pressed="true">Pen</button>
+            <button type="button" class="chip-toggle t-micro" data-tool="none" aria-pressed="true">None</button>
+            <button type="button" class="chip-toggle t-micro" data-tool="pen" aria-pressed="false">Pen</button>
             <button type="button" class="chip-toggle t-micro" data-tool="erase" aria-pressed="false">Erase</button>
             <button type="button" class="chip-toggle t-micro" data-tool="mirror" aria-pressed="false">Mirror</button>
             <button type="button" class="chip-toggle t-micro" id="card-undo">Undo</button>
@@ -736,7 +737,16 @@ export function mountCardSection(
     schedulePreview();
   };
 
+  const syncToolUi = () => {
+    editorCanvas.classList.toggle("is-drawing", tool !== "none");
+    container.querySelectorAll("[data-tool]").forEach((b) => {
+      const dt = (b as HTMLElement).dataset.tool;
+      if (dt !== "mirror") b.setAttribute("aria-pressed", dt === tool ? "true" : "false");
+    });
+  };
+
   editorCanvas.addEventListener("pointerdown", (e) => {
+    if (tool === "none") return;
     e.preventDefault();
     history.push([...opts.getState().pixels]);
     if (history.length > 12) history.shift();
@@ -744,7 +754,7 @@ export function mountCardSection(
     paintAt(e);
   });
   editorCanvas.addEventListener("pointermove", (e) => {
-    if (painting) paintAt(e);
+    if (painting && tool !== "none") paintAt(e);
   });
   const stopPaint = () => { painting = false; };
   editorCanvas.addEventListener("pointerup", stopPaint);
@@ -756,10 +766,7 @@ export function mountCardSection(
     if (!btn) return;
     currentColor = btn.dataset.hex!;
     tool = "pen";
-    container.querySelectorAll("[data-tool]").forEach((b) => {
-      const t = (b as HTMLElement).dataset.tool;
-      if (t !== "mirror") b.setAttribute("aria-pressed", t === "pen" ? "true" : "false");
-    });
+    syncToolUi();
     renderSwatches();
   });
 
@@ -772,11 +779,9 @@ export function mountCardSection(
       btn.setAttribute("aria-pressed", mirror ? "true" : "false");
       return;
     }
-    tool = t as "pen" | "erase";
-    container.querySelectorAll("[data-tool]").forEach((b) => {
-      const dt = (b as HTMLElement).dataset.tool;
-      if (dt !== "mirror") b.setAttribute("aria-pressed", dt === tool ? "true" : "false");
-    });
+    tool = t as "none" | "pen" | "erase";
+    painting = false;
+    syncToolUi();
   });
 
   container.querySelector("#card-undo")?.addEventListener("click", () => {

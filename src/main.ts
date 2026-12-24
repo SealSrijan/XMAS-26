@@ -43,35 +43,66 @@ function sSet(key: string, val: unknown): void {
 const prefersReduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const motion = createMotionLoop();
 
+const DEFAULT_CARD_MSG = "Wishing you a Merry Christmas & a bright Happy New Year 2027!";
 const ORN_CODE_LIST = ORNAMENT_TYPES.map((o) => o.id);
+
 function encodeTreeOrnaments(orns: TreeOrnament[]): string {
   return orns
     .slice(0, 20)
     .map((o) => {
+      const r = Math.min(35, Math.max(0, Math.round(o.row) - 3));
+      const c = Math.min(35, Math.max(0, Math.round(o.col)));
       const idx = Math.max(0, ORN_CODE_LIST.indexOf(o.type));
-      return `${o.row}.${o.col}.${idx}`;
+      return r.toString(36) + c.toString(36) + idx.toString(36);
     })
-    .join(",");
+    .join("");
 }
+
+function isDefaultOrnaments(orns: TreeOrnament[]): boolean {
+  if (orns.length !== DEFAULT_ORNAMENTS.length) return false;
+  return encodeTreeOrnaments(orns) === encodeTreeOrnaments(DEFAULT_ORNAMENTS);
+}
+
 function decodeTreeOrnaments(raw: string | undefined): TreeOrnament[] | null {
   if (!raw) return null;
-  const parts = raw.split(",").filter(Boolean);
   const out: TreeOrnament[] = [];
-  parts.forEach((p, i) => {
-    const [rStr, cStr, tStr] = p.split(".");
-    const row = Number(rStr);
-    const col = Number(cStr);
-    const tIdx = Number(tStr);
-    if (Number.isFinite(row) && Number.isFinite(col) && row >= 3 && row <= 30 && col >= 0 && col < 32) {
-      out.push({
-        id: `shared-${i}-${row}-${col}`,
-        row,
-        col,
-        type: ORN_CODE_LIST[tIdx] || ORN_CODE_LIST[0],
-        note: "",
+  if (raw.includes(".") || raw.includes(",")) {
+    // Legacy "row.col.idx,..." format
+    raw
+      .split(",")
+      .filter(Boolean)
+      .forEach((p, i) => {
+        const [rStr, cStr, tStr] = p.split(".");
+        const row = Number(rStr);
+        const col = Number(cStr);
+        const tIdx = Number(tStr);
+        if (Number.isFinite(row) && Number.isFinite(col) && row >= 3 && row <= 30 && col >= 0 && col < 32) {
+          out.push({
+            id: `shared-${i}-${row}-${col}`,
+            row,
+            col,
+            type: ORN_CODE_LIST[tIdx] || ORN_CODE_LIST[0],
+            note: "",
+          });
+        }
       });
+  } else {
+    // Compact 3-char base36 chunks
+    for (let i = 0; i + 2 < raw.length && out.length < 20; i += 3) {
+      const row = parseInt(raw[i], 36) + 3;
+      const col = parseInt(raw[i + 1], 36);
+      const tIdx = parseInt(raw[i + 2], 36);
+      if (Number.isFinite(row) && Number.isFinite(col) && row >= 3 && row <= 30 && col >= 0 && col < 32) {
+        out.push({
+          id: `shared-${out.length}-${row}-${col}`,
+          row,
+          col,
+          type: ORN_CODE_LIST[tIdx] || ORN_CODE_LIST[0],
+          note: "",
+        });
+      }
     }
-  });
+  }
   return out.length > 0 ? out : null;
 }
 
@@ -197,15 +228,16 @@ const getSurfaceColors = () => {
 const getDisplayName = () => sanitizeHeroName(state.card.toName || "SRIJAN", "SRIJAN");
 
 function buildShareUrl(): string {
+  const msg = state.card.message.trim();
   const qs = encodeShareQuery({
     to: state.card.toName,
     from: state.card.fromName,
-    msg: state.card.message,
-    pal: state.palette,
-    light: state.tree.lightMode,
-    top: state.tree.topper,
-    treeTheme: state.tree.theme,
-    orn: encodeTreeOrnaments(state.tree.ornaments),
+    msg: msg && msg !== DEFAULT_CARD_MSG ? msg : undefined,
+    pal: state.palette !== "raster" ? state.palette : undefined,
+    light: state.tree.lightMode !== "twinkle" ? state.tree.lightMode : undefined,
+    top: state.tree.topper !== "star" ? state.tree.topper : undefined,
+    treeTheme: state.tree.theme !== "pine" ? state.tree.theme : undefined,
+    orn: isDefaultOrnaments(state.tree.ornaments) ? undefined : encodeTreeOrnaments(state.tree.ornaments),
   });
   return `${window.location.origin}${window.location.pathname}${qs ? "?" + qs : ""}`;
 }

@@ -1391,11 +1391,15 @@ html[data-theme="dark"] .upload-dropzone {
   width: 100%;
   max-width: 480px;
   aspect-ratio: 1 / 1;
-  cursor: crosshair;
-  touch-action: none;
+  cursor: default;
+  touch-action: pan-y;
   border: 2px solid var(--rule-card);
   border-radius: var(--r-lg);
   margin-top: var(--s3);
+}
+.badge-editor-canvas.is-drawing {
+  cursor: crosshair;
+  touch-action: none;
 }
 .palette-group {
   margin-top: var(--s3);
