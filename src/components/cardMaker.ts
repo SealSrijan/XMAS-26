@@ -433,7 +433,7 @@ export function mountCardSection(
           <p class="t-micro eyebrow-label">Share your card</p>
           <h3 class="t-h2" style="margin-top:6px;">Send the card and link.</h3>
           <p class="t-small" style="margin-top:8px;opacity:0.88;">
-            Share your JPG card with a link that keeps the names, message, palette, and decorated tree so anyone you send it to can make their own.
+            Share your JPG card with a short link showing who sent it, so anyone can make and send their own.
           </p>
         </div>
         <div class="share-actions-row">
@@ -878,6 +878,11 @@ export function mountCardSection(
   container.querySelector("#copy-share-link-btn")?.addEventListener("click", async () => {
     const url = opts.buildShareUrl();
     try {
+      window.history.replaceState(null, "", url);
+    } catch {
+      // ignore history errors
+    }
+    try {
       await navigator.clipboard.writeText(url);
       shareToast.textContent = "Link copied.";
     } catch {
@@ -889,6 +894,11 @@ export function mountCardSection(
   container.querySelector("#share-jpg-link-btn")?.addEventListener("click", async () => {
     const st = opts.getState();
     const url = opts.buildShareUrl();
+    try {
+      window.history.replaceState(null, "", url);
+    } catch {
+      // ignore history errors
+    }
     const to = st.toName.trim() || "Friend";
     const from = st.fromName.trim() || "Srijan";
     const text = `Merry Christmas & Happy New Year 2027, ${to}! From ${from}. Make your own card: ${url}`;
@@ -900,7 +910,6 @@ export function mountCardSection(
           title: `Christmas Wish for ${to}`,
           text,
           files: [file],
-          url,
         });
         shareToast.textContent = "Card and link shared.";
         return;

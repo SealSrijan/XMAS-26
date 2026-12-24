@@ -43,25 +43,7 @@ function sSet(key: string, val: unknown): void {
 const prefersReduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const motion = createMotionLoop();
 
-const DEFAULT_CARD_MSG = "Wishing you a Merry Christmas & a bright Happy New Year 2027!";
 const ORN_CODE_LIST = ORNAMENT_TYPES.map((o) => o.id);
-
-function encodeTreeOrnaments(orns: TreeOrnament[]): string {
-  return orns
-    .slice(0, 20)
-    .map((o) => {
-      const r = Math.min(35, Math.max(0, Math.round(o.row) - 3));
-      const c = Math.min(35, Math.max(0, Math.round(o.col)));
-      const idx = Math.max(0, ORN_CODE_LIST.indexOf(o.type));
-      return r.toString(36) + c.toString(36) + idx.toString(36);
-    })
-    .join("");
-}
-
-function isDefaultOrnaments(orns: TreeOrnament[]): boolean {
-  if (orns.length !== DEFAULT_ORNAMENTS.length) return false;
-  return encodeTreeOrnaments(orns) === encodeTreeOrnaments(DEFAULT_ORNAMENTS);
-}
 
 function decodeTreeOrnaments(raw: string | undefined): TreeOrnament[] | null {
   if (!raw) return null;
@@ -228,16 +210,9 @@ const getSurfaceColors = () => {
 const getDisplayName = () => sanitizeHeroName(state.card.toName || "SRIJAN", "SRIJAN");
 
 function buildShareUrl(): string {
-  const msg = state.card.message.trim();
   const qs = encodeShareQuery({
     to: state.card.toName,
     from: state.card.fromName,
-    msg: msg && msg !== DEFAULT_CARD_MSG ? msg : undefined,
-    pal: state.palette !== "nordic" ? state.palette : undefined,
-    light: state.tree.lightMode !== "twinkle" ? state.tree.lightMode : undefined,
-    top: state.tree.topper !== "star" ? state.tree.topper : undefined,
-    treeTheme: state.tree.theme !== "pine" ? state.tree.theme : undefined,
-    orn: isDefaultOrnaments(state.tree.ornaments) ? undefined : encodeTreeOrnaments(state.tree.ornaments),
   });
   return `${window.location.origin}${window.location.pathname}${qs ? "?" + qs : ""}`;
 }
