@@ -1,0 +1,20 @@
+# SRIJAN — Merry Christmas 2026 & Happy New Year 2027
+
+> An interactive Christmas 2026 and New Year 2027 wish website created by Srijan Seal (Founder, Spot My Business). Visitors can turn a photo into pixel art, decorate a pixel Christmas tree, listen to music box carols, and download or share a greeting card with friends.
+
+## Main Site
+- [Home](https://seal-xmas.vercel.app/): Live local-timezone countdown to Christmas 2026 and New Year 2027, dynamic pixel name display, color palettes (Nordic, Raster, Hearth), light/dark/system appearance toggle, falling pixel snow, and festive fairy lights.
+- [Wish Card Maker](https://seal-xmas.vercel.app/#card-section): Client-side photo-to-pixel converter supporting 16x16, 24x24, 32x32, and 64x64 grids, optional dithering, contrast slider, palette modes (Theme, Festive, Full), manual pixel drawing (None/Pen/Erase/Mirror), live 1080x1440 JPG export, and short share links (`?to=<name>&from=<name>`).
+- [Interactive Christmas Tree](https://seal-xmas.vercel.app/#tree-section): Click branches to hang ornaments with optional wish notes, switch toppers (star, snowflake, angel), light modes (twinkle, chase, warm, steady, off), tree styles (pine, frosted, midnight), unwrap five wish gifts, play Web Audio music box carols, and export the tree as SVG.
+
+## Privacy
+- All uploaded photos are processed locally in the browser using HTML5 Canvas and are never uploaded to any server.
+- Uploaded photo pixels and personal names/messages are not persisted in localStorage across visits, so every shared link opens fresh.
+
+## Author & Links
+- Author: Srijan Seal (Kolkata, West Bengal, India)
+- [Spot My Business](https://www.spotmybusiness.in): Srijan Seal's web and local search business.
+- [LinkedIn](https://www.linkedin.com/in/srijan-seal-2055b43a5)
+- [GitHub](https://github.com/SealSrijan)
+- [Source Repository](https://github.com/SealSrijan/XMAS-26)
+- [WhatsApp](https://wa.me/919007960333)

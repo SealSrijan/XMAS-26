@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 — Page Not Under the Tree | SRIJAN</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <meta name="theme-color" content="#DCEBE4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #DCEBE4;
+      --card: #FFFFFF;
+      --fg: #0C1E17;
+      --muted: rgba(12, 30, 23, 0.72);
+      --accent: #1B7A4A;
+      --red: #D9382E;
+      --gold: #E8A600;
+      --border: #0C1E17;
+      --snow: rgba(255, 255, 255, 0.9);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0E1C17;
+        --card: #0B1210;
+        --fg: #EAF3EF;
+        --muted: rgba(234, 243, 239, 0.72);
+        --accent: #28B87E;
+        --border: rgba(220, 235, 228, 0.4);
+        --snow: rgba(220, 235, 228, 0.7);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Inter Tight", "Helvetica Neue", Arial, system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--fg);
+    }
+    body {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .snow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .flake {
+      position: absolute;
+      top: -12px;
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: var(--snow);
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(calc(100svh + 24px)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flake { animation: none; display: none; }
+    }
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 8px 8px 0 var(--border);
+      padding: 36px 28px;
+      text-align: center;
+    }
+    .art {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: #1B4332;
+      border: 2px solid var(--border);
+      display: grid;
+      place-items: center;
+    }
+    .hat {
+      position: absolute;
+      top: -10px;
+      right: 12px;
+      width: 58px;
+      height: 58px;
+      transform: rotate(12deg);
+      filter: drop-shadow(0 4px 0 rgba(12, 30, 23, 0.16));
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--fg);
+      color: var(--bg);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(3.4rem, 12vw, 5rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      color: var(--fg);
+    }
+    h2 {
+      margin: 12px 0 0;
+      font-size: clamp(1.2rem, 3.8vw, 1.5rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    p {
+      margin: 10px 0 24px;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 46px;
+      padding: 0 22px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--red);
+      color: #FFFFFF;
+      border: 2px solid var(--red);
+    }
+    .btn-primary:hover {
+      background: #c22e25;
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--fg);
+      border: 2px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: var(--bg);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div class="snow" aria-hidden="true">
+    <span class="flake" style="left:6%;animation-duration:7s;animation-delay:-1s;"></span>
+    <span class="flake" style="left:16%;animation-duration:9s;animation-delay:-4s;width:5px;height:5px;"></span>
+    <span class="flake" style="left:28%;animation-duration:6.5s;animation-delay:-2s;"></span>
+    <span class="flake" style="left:41%;animation-duration:8.5s;animation-delay:-5s;width:8px;height:8px;"></span>
+    <span class="flake" style="left:55%;animation-duration:7.5s;animation-delay:-3s;"></span>
+    <span class="flake" style="left:67%;animation-duration:10s;animation-delay:-6s;width:5px;height:5px;"></span>
+    <span class="flake" style="left:79%;animation-duration:7.2s;animation-delay:-1.5s;"></span>
+    <span class="flake" style="left:90%;animation-duration:8.8s;animation-delay:-4.5s;width:7px;height:7px;"></span>
+  </div>
+
+  <main class="card" role="main">
+    <div class="art" aria-hidden="true">
+      <svg width="112" height="112" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <!-- Cute pixel snowman -->
+        <rect x="6" y="4" width="4" height="4" fill="#EAF3EF" />
+        <rect x="5" y="5" width="6" height="2" fill="#EAF3EF" />
+        <rect x="6" y="5" width="1" height="1" fill="#0C1E17" />
+        <rect x="9" y="5" width="1" height="1" fill="#0C1E17" />
+        <rect x="8" y="6" width="2" height="1" fill="#E87A24" />
+        <!-- Cozy scarf -->
+        <rect x="5" y="8" width="6" height="1" fill="#D9382E" />
+        <rect x="9" y="9" width="1" height="2" fill="#D9382E" />
+        <!-- Body -->
+        <rect x="5" y="9" width="6" height="4" fill="#EAF3EF" />
+        <rect x="4" y="10" width="8" height="3" fill="#EAF3EF" />
+        <rect x="5" y="13" width="6" height="1" fill="#DCEBE4" />
+        <!-- Buttons -->
+        <rect x="7" y="10" width="1" height="1" fill="#0C1E17" />
+        <rect x="7" y="12" width="1" height="1" fill="#0C1E17" />
+        <!-- Twig arms -->
+        <rect x="3" y="9" width="1" height="1" fill="#6E472B" />
+        <rect x="2" y="8" width="1" height="1" fill="#6E472B" />
+        <rect x="12" y="9" width="1" height="1" fill="#6E472B" />
+        <rect x="13" y="8" width="1" height="1" fill="#6E472B" />
+      </svg>
+      <img class="hat" src="/favicon.png" alt="">
+    </div>
+
+    <div class="badge">Snowed In · Error 404</div>
+    <h1>404</h1>
+    <h2>This page isn't under the tree.</h2>
+    <p>Looks like Santa took a wrong turn. Head back home to make a pixel wish card or decorate the Christmas tree.</p>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="/">Back to Home →</a>
+      <a class="btn btn-secondary" href="/#card-section">Make a Card</a>
+    </div>
+  </main>
+</body>
+</html>

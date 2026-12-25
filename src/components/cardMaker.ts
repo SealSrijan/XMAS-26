@@ -343,7 +343,8 @@ export function mountCardSection(
         <!-- LEFT: Photo-to-Pixel converter + Editor -->
         <div class="card-editor-col">
           <div class="upload-dropzone" id="photo-dropzone">
-            <input type="file" id="photo-upload-input" accept="image/*" class="visually-hidden">
+            <label for="photo-upload-input" class="visually-hidden">Upload a photo to turn into pixel art</label>
+            <input type="file" id="photo-upload-input" accept="image/*" class="visually-hidden" aria-label="Upload a photo to turn into pixel art">
             <div class="upload-drop-inner">
               <div>
                 <p class="t-small" style="font-weight:700;">Turn a photo into pixel art</p>
