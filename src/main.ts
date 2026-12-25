@@ -130,13 +130,13 @@ const state = {
   card: (() => {
     const saved = sGet<Partial<CardState>>("srijan.card", {});
     const base = defaultCardState(PALETTES[initialPaletteKey]);
-    if (saved && Array.isArray(saved.pixels) && saved.pixels.length === (saved.gridSize || 16) ** 2) {
-      return Object.assign(base, saved);
-    }
-    return Object.assign(base, saved, {
-      gridSize: base.gridSize,
-      pixels: base.pixels,
-    });
+    return {
+      ...base,
+      colorMode: saved.colorMode === "theme" || saved.colorMode === "festive" || saved.colorMode === "full" ? saved.colorMode : base.colorMode,
+      dither: typeof saved.dither === "boolean" ? saved.dither : base.dither,
+      contrast: typeof saved.contrast === "number" && Number.isFinite(saved.contrast) ? saved.contrast : base.contrast,
+      includeTree: typeof saved.includeTree === "boolean" ? saved.includeTree : base.includeTree,
+    };
   })(),
   cleanup: [] as Array<() => void>,
 };
@@ -622,18 +622,33 @@ function mountCountdown(wrap: HTMLElement, headingEl: HTMLElement, srEl: HTMLEle
     return 2.9;
   };
 
+  const getLocalTzLabel = (d: Date): string => {
+    try {
+      const tzName = Intl.DateTimeFormat(undefined, { timeZoneName: "short" })
+        .formatToParts(d)
+        .find((pt) => pt.type === "timeZoneName")?.value;
+      if (tzName) return tzName;
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return "";
+    }
+  };
+
   const render = () => {
+    const now = new Date();
     const isNy = state.countdownTarget === "ny";
-    const xmas = getChristmasStatus(new Date());
-    const ny = getNewYearStatus(new Date());
+    const xmas = getChristmasStatus(now);
+    const ny = getNewYearStatus(now);
     const targetMs = isNy ? ny.targetMs : xmas.targetMs;
-    const cd = getCountdown(targetMs, Date.now());
+    const cd = getCountdown(targetMs, now.getTime());
     const ch = cdCellH();
     const sc = getSurfaceColors();
+    const tzLabel = getLocalTzLabel(now);
+    const tzSuffix = tzLabel ? ` · ${tzLabel}` : "";
 
     headingEl.textContent = isNy
-      ? `Happy New Year ${ny.targetYear} in`
-      : `Christmas Day ${xmas.targetYear} in`;
+      ? (ny.isNewYearDay ? `Happy New Year ${ny.targetYear}!${tzSuffix}` : `Happy New Year ${ny.targetYear} in${tzSuffix}`)
+      : (xmas.isChristmasDay ? `Merry Christmas ${xmas.targetYear}!${tzSuffix}` : `Christmas Day ${xmas.targetYear} in${tzSuffix}`);
 
     const parts = [
       { val: String(cd.days).padStart(2, "0"), label: "days" },
@@ -881,7 +896,13 @@ function renderApp(): void {
     getState: () => state.card,
     saveState: (next) => {
       state.card = next;
-      sSet("srijan.card", state.card);
+      // Never persist uploaded photo pixels or names across visits so every link opens fresh
+      sSet("srijan.card", {
+        colorMode: next.colorMode,
+        dither: next.dither,
+        contrast: next.contrast,
+        includeTree: next.includeTree,
+      });
     },
     getPalette: getPal,
     getTree: () => state.tree,
