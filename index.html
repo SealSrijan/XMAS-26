@@ -12,7 +12,9 @@
   <meta property="og:description" content="Turn a photo into pixel art, decorate the Christmas tree, and send a personal wish card for Christmas &amp; New Year 2027.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="./src/styles/main.css">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TW9FSRJ2"></script>
@@ -58,7 +60,26 @@
     </div>
   </div>
 
-  <main id="main" tabindex="-1"></main>
+  <main id="main" tabindex="-1">
+    <section class="hero-sec" data-surface="sodium">
+      <div class="festive-banner t-micro" role="status">
+        <span>★ MERRY CHRISTMAS 2026</span>
+        <span class="festive-sep" aria-hidden="true">✦</span>
+        <span>HAPPY NEW YEAR 2027 ★</span>
+      </div>
+      <div class="grid hero-meta-row" style="padding-inline:0;">
+        <div class="hero-top-address t-lead">
+          <div>Season’s Greetings</div>
+          <div>Christmas &amp; New Year 2027</div>
+        </div>
+        <div class="hero-top-date t-micro tnum">BY SRIJAN · 25.12.26 / 01.01.27</div>
+      </div>
+      <figure class="hero-display-wrap">
+        <div class="hero-canvas" aria-hidden="true"></div>
+      </figure>
+      <h1 class="hero-wish-headline">Merry Christmas 2026 &amp; a bright Happy New Year 2027!</h1>
+    </section>
+  </main>
 
   <footer class="site-footer" role="contentinfo" data-surface="ink" id="site-footer"></footer>
 

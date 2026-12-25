@@ -108,13 +108,25 @@ const initialPaletteKey = (() => {
   return saved in PALETTES ? saved : "nordic";
 })();
 
+const isPastChristmasLocal = (now: Date = new Date()): boolean =>
+  now.getMonth() === 11 && now.getDate() >= 25;
+
+let manualCountdownChoice = false;
+
+const initialCountdownTarget = ((): "xmas" | "ny" => {
+  const now = new Date();
+  if (isPastChristmasLocal(now)) return "ny";
+  if (getNewYearStatus(now).isNewYearDay) return "ny";
+  return sGet<"xmas" | "ny">("srijan.cdtarget", "xmas");
+})();
+
 const state = {
   palette: initialPaletteKey as PaletteKey,
   themeMode: initialThemeMode as ThemeMode,
   motionOn: sGet<boolean | null>("srijan.motion", null) ?? !prefersReduce,
   snowOn: sGet<boolean>("srijan.snow", !prefersReduce),
   lightsOn: sGet<boolean>("srijan.lights", true),
-  countdownTarget: sGet<"xmas" | "ny">("srijan.cdtarget", "xmas"),
+  countdownTarget: initialCountdownTarget as "xmas" | "ny",
   sharedFromBanner: null as { from: string; to: string } | null,
   tree: Object.assign(
     {
@@ -636,9 +648,18 @@ function mountCountdown(wrap: HTMLElement, headingEl: HTMLElement, srEl: HTMLEle
 
   const render = () => {
     const now = new Date();
-    const isNy = state.countdownTarget === "ny";
     const xmas = getChristmasStatus(now);
     const ny = getNewYearStatus(now);
+
+    // Automatically flip to New Year once Christmas arrives in the visitor's local timezone
+    if (!manualCountdownChoice && state.countdownTarget === "xmas" && (isPastChristmasLocal(now) || getCountdown(xmas.targetMs, now.getTime()).isArrived)) {
+      state.countdownTarget = "ny";
+      document.querySelectorAll("[data-cdtarget]").forEach((b) => {
+        b.setAttribute("aria-pressed", (b as HTMLElement).dataset.cdtarget === "ny" ? "true" : "false");
+      });
+    }
+
+    const isNy = state.countdownTarget === "ny";
     const targetMs = isNy ? ny.targetMs : xmas.targetMs;
     const cd = getCountdown(targetMs, now.getTime());
     const ch = cdCellH();
@@ -657,6 +678,14 @@ function mountCountdown(wrap: HTMLElement, headingEl: HTMLElement, srEl: HTMLEle
       { val: String(cd.seconds).padStart(2, "0"), label: "secs" },
     ];
 
+    const celebrateMsg = ny.isNewYearDay && isNy
+      ? `Happy New Year ${ny.targetYear}! Wishing you peace, warmth &amp; joy.`
+      : xmas.isChristmasDay
+        ? "Merry Christmas! Wishing you peace, warmth &amp; joy."
+        : cd.isArrived
+          ? `${isNy ? `Happy New Year ${ny.targetYear}!` : "Merry Christmas!"} Wishing you peace, warmth &amp; joy.`
+          : "";
+
     wrap.innerHTML = `
       <div class="hero-cd-row">
         ${parts
@@ -672,7 +701,7 @@ function mountCountdown(wrap: HTMLElement, headingEl: HTMLElement, srEl: HTMLEle
           )
           .join("")}
       </div>
-      ${cd.isArrived ? `<p class="t-small countdown-celebrate">${isNy ? `Happy New Year ${ny.targetYear}!` : "Merry Christmas!"} Wishing you peace, warmth &amp; joy.</p>` : ""}
+      ${celebrateMsg ? `<p class="t-small countdown-celebrate">${celebrateMsg}</p>` : ""}
     `;
 
     srEl.textContent = `${cd.days} days, ${cd.hours} hours, ${cd.minutes} minutes, ${cd.seconds} seconds remaining.`;
@@ -861,6 +890,7 @@ function renderApp(): void {
   main.querySelector("#cd-target-group")?.addEventListener("click", (e) => {
     const btn = (e.target as Element).closest?.("[data-cdtarget]") as HTMLElement | null;
     if (!btn) return;
+    manualCountdownChoice = true;
     state.countdownTarget = btn.dataset.cdtarget as "xmas" | "ny";
     sSet("srijan.cdtarget", state.countdownTarget);
     main.querySelectorAll("[data-cdtarget]").forEach((b) => {
@@ -875,52 +905,78 @@ function renderApp(): void {
     main.querySelector("#hero-cd-sr") as HTMLElement
   );
 
-  // Interactive Christmas tree
-  mountChristmasTree(main.querySelector("#home-tree-mount") as HTMLElement, {
-    getState: () => state.tree,
-    saveState: (next) => {
-      state.tree = next;
-      sSet("srijan.tree", state.tree);
-      window.dispatchEvent(new CustomEvent("noel:treechange"));
-    },
-    isMotionOn: () => state.motionOn,
-    onCleanup: (fn) => state.cleanup.push(fn),
-    onTipShow: showTip,
-    onTipHide: hideTip,
-  });
+  const mountBelowFold = () => {
+    const treeMount = main.querySelector("#home-tree-mount") as HTMLElement | null;
+    const cardMount = main.querySelector("#home-card-mount") as HTMLElement | null;
+    const fromToTag = main.querySelector("#hero-from-to-tag") as HTMLElement | null;
+    const wishHeadline = main.querySelector("#hero-wish-headline") as HTMLElement | null;
 
-  // Photo-to-Pixel Wish Card Maker + Share JPG + Link
-  const fromToTag = main.querySelector("#hero-from-to-tag") as HTMLElement;
-  const wishHeadline = main.querySelector("#hero-wish-headline") as HTMLElement;
-  mountCardSection(main.querySelector("#home-card-mount") as HTMLElement, {
-    getState: () => state.card,
-    saveState: (next) => {
-      state.card = next;
-      // Never persist uploaded photo pixels or names across visits so every link opens fresh
-      sSet("srijan.card", {
-        colorMode: next.colorMode,
-        dither: next.dither,
-        contrast: next.contrast,
-        includeTree: next.includeTree,
+    // Photo-to-Pixel Wish Card Maker + Share JPG + Link
+    if (cardMount) {
+      mountCardSection(cardMount, {
+        getState: () => state.card,
+        saveState: (next) => {
+          state.card = next;
+          // Never persist uploaded photo pixels or names across visits so every link opens fresh
+          sSet("srijan.card", {
+            colorMode: next.colorMode,
+            dither: next.dither,
+            contrast: next.contrast,
+            includeTree: next.includeTree,
+          });
+        },
+        getPalette: getPal,
+        getTree: () => state.tree,
+        onRecipientChange: (name) => {
+          const trimmed = name.trim();
+          if (fromToTag) {
+            fromToTag.textContent = trimmed
+              ? `TO: ${trimmed.toUpperCase()} · 25.12.26 / 01.01.27`
+              : `BY ${(state.card.fromName || "SRIJAN").toUpperCase()} · 25.12.26 / 01.01.27`;
+          }
+          if (wishHeadline) {
+            wishHeadline.textContent = trimmed
+              ? `Merry Christmas, ${trimmed} & a bright Happy New Year 2027!`
+              : "Merry Christmas 2026 & a bright Happy New Year 2027!";
+          }
+          window.dispatchEvent(new CustomEvent("noel:namechange"));
+        },
+        buildShareUrl,
+        onCleanup: (fn) => state.cleanup.push(fn),
       });
-    },
-    getPalette: getPal,
-    getTree: () => state.tree,
-    onRecipientChange: (name) => {
-      const trimmed = name.trim();
-      fromToTag.textContent = trimmed
-        ? `TO: ${trimmed.toUpperCase()} · 25.12.26 / 01.01.27`
-        : `BY ${(state.card.fromName || "SRIJAN").toUpperCase()} · 25.12.26 / 01.01.27`;
-      if (wishHeadline) {
-        wishHeadline.textContent = trimmed
-          ? `Merry Christmas, ${trimmed} & a bright Happy New Year 2027!`
-          : "Merry Christmas 2026 & a bright Happy New Year 2027!";
-      }
-      window.dispatchEvent(new CustomEvent("noel:namechange"));
-    },
-    buildShareUrl,
-    onCleanup: (fn) => state.cleanup.push(fn),
-  });
+    }
+
+    // Interactive Christmas tree
+    if (treeMount) {
+      mountChristmasTree(treeMount, {
+        getState: () => state.tree,
+        saveState: (next) => {
+          state.tree = next;
+          sSet("srijan.tree", state.tree);
+          window.dispatchEvent(new CustomEvent("noel:treechange"));
+        },
+        isMotionOn: () => state.motionOn,
+        onCleanup: (fn) => state.cleanup.push(fn),
+        onTipShow: showTip,
+        onTipHide: hideTip,
+      });
+    }
+  };
+
+  // Let the hero & countdown paint first on mobile before mounting heavy below-the-fold widgets
+  const hashTarget = window.location.hash;
+  if (hashTarget === "#card-section" || hashTarget === "#share-panel" || hashTarget === "#tree-section") {
+    mountBelowFold();
+  } else {
+    let timer = 0;
+    const raf = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(mountBelowFold, 0);
+    });
+    state.cleanup.push(() => {
+      window.cancelAnimationFrame(raf);
+      if (timer) window.clearTimeout(timer);
+    });
+  }
 
   setupObservers();
 }

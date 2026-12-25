@@ -263,6 +263,11 @@ button { cursor: pointer; }
   width: 100%;
 }
 .sec { padding-block: var(--sec-pad); }
+#card-section,
+#tree-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
 .sub-sec {
   padding-top: var(--s6);
   padding-bottom: var(--sec-pad);
